@@ -64,3 +64,20 @@ This repository hosts the migrated Nepali Unicode blog on **GitHub Pages** and i
    - Go to **Actions → Sync Google Drive Stories & Publish → Run workflow**.
 
 > **Safe & Idempotent:** Existing Blogspot-migrated posts are never touched or deleted. Editing an existing Google Doc updates that same post in place without changing its URL or original publish date.
+
+---
+
+## 6. Redirecting Blogspot (Desktop + Mobile `/?m=1`)
+
+To redirect both desktop (`https://aryalshiva.blogspot.com/`) and mobile (`https://aryalshiva.blogspot.com/?m=1`) visitors to `https://aryalshiva-blog.github.io/`:
+
+1. In [Blogger](https://www.blogger.com) → **Theme** → dropdown next to **Customize** → **Edit HTML**.
+2. Paste directly after `<head>` and click **Save**:
+   ```html
+   <link rel='canonical' href='https://aryalshiva-blog.github.io/'/>
+   <meta content='0; url=https://aryalshiva-blog.github.io/' http-equiv='refresh'/>
+   <script type='text/javascript'>
+     window.location.replace('https://aryalshiva-blog.github.io/');
+   </script>
+   ```
+3. **Important for mobile (`/?m=1`):** Blogger's default Mobile theme ignores **Edit HTML** changes. In Blogger → **Theme** → dropdown next to **Customize** → **Mobile Settings** → select **Desktop** → **Save**. Now both desktop and `/?m=1` mobile traffic redirect cleanly.

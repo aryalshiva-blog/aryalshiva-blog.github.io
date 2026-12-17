@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "migrate": "node scripts/migrate-blogspot.mjs",
+    "sync:blogspot": "node scripts/sync-blogspot.mjs",
     "sync:drive": "node scripts/sync-drive.mjs"
   },
   "dependencies": {

@@ -65,7 +65,7 @@ const currentYear = new Date().getFullYear();
       rel="stylesheet"
     />
 
-    <!-- Prevent theme FOUC -->
+    <!-- Prevent theme FOUC & strip legacy Blogger ?m=1 mobile query param -->
     <script is:inline>
       (function () {
         try {
@@ -73,6 +73,12 @@ const currentYear = new Date().getFullYear();
           const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           const theme = saved || (prefersDark ? 'dark' : 'light');
           document.documentElement.setAttribute('data-theme', theme);
+
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('m')) {
+            url.searchParams.delete('m');
+            window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+          }
         } catch (_) {}
       })();
     </script>
