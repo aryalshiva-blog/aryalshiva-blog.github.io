@@ -64,3 +64,13 @@ This repository hosts the migrated Nepali Unicode blog on **GitHub Pages** and i
    - Go to **Actions → Sync Google Drive Stories & Publish → Run workflow**.
 
 > **Safe & Idempotent:** Existing Blogspot-migrated posts are never touched or deleted. Editing an existing Google Doc updates that same post in place without changing its URL or original publish date.
+
+---
+
+## 6. Branch Protection (Blocking Local Pushes to `main`)
+
+- **Local protection (already enabled in this clone):** This repo includes `.githooks/pre-push`, which blocks `git push` to `main` from local machines. On any fresh clone, enable it with:
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+- **GitHub server-side protection (optional):** Under **Settings → Rules → Rulesets**, create a ruleset targeting `main` with **Require a pull request before merging** enabled. Note: if you block direct pushes on GitHub, ensure `github-actions[bot]` (or a repository bypass) is permitted if you want the automated Google Drive sync workflow to push directly to `main`.

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Block direct pushes to main from local workstations.
+# Use a feature branch and open a Pull Request instead.
+
+set -euo pipefail
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "ERROR: Direct pushes to 'main' are blocked from local." >&2
+    echo "Create a feature branch instead:" >&2
+    echo "  git checkout -b feat/<your-branch>" >&2
+    echo "  git push -u origin feat/<your-branch>" >&2
+    exit 1
+  fi
+done
+
+exit 0
