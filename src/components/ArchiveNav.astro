@@ -1,0 +1,81 @@
+---
+import type { ArchiveYear } from '../utils/posts';
+
+interface Props {
+  archive: ArchiveYear[];
+  activeSlug?: string;
+  totalCount: number;
+  hideHeading?: boolean;
+}
+
+const { archive, activeSlug, totalCount, hideHeading = false } = Astro.props;
+
+// Determine which year should be open by default (active post's year, or the latest year)
+let openYear = archive[0]?.year;
+if (activeSlug) {
+  for (const yr of archive) {
+    if (yr.months.some((m) => m.posts.some((p) => p.id === activeSlug))) {
+      openYear = yr.year;
+      break;
+    }
+  }
+}
+---
+
+<nav class="archive-panel" aria-label="Story Archive by Year and Month">
+  {!hideHeading && (
+    <h2 class="archive-heading">
+      <span>अभिलेख (Archive)</span>
+      <span class="archive-count-pill">{totalCount}</span>
+    </h2>
+  )}
+
+  {archive.map((yearGroup) => (
+    <details
+      class="archive-year-details"
+      open={yearGroup.year === openYear}
+    >
+      <summary class="archive-year-summary">
+        <span class="archive-year-left">
+          <svg
+            class="archive-chevron"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="9 18 15 12 9 6" />
+          </svg>
+          <span>{yearGroup.year}</span>
+        </span>
+        <span class="archive-count-pill">{yearGroup.count}</span>
+      </summary>
+
+      <div class="archive-months">
+        {yearGroup.months.map((month) => (
+          <div>
+            <div class="archive-month-label">{month.monthLabel}</div>
+            <ul class="archive-post-list">
+              {month.posts.map((post) => (
+                <li>
+                  <a
+                    href={`/posts/${post.id}/`}
+                    class:list={[
+                      'archive-post-link',
+                      { 'is-active': activeSlug === post.id },
+                    ]}
+                  >
+                    {post.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </details>
+  ))}
+</nav>

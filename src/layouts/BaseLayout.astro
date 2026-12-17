@@ -1,0 +1,249 @@
+---
+import '../styles/global.css';
+import siteMeta from '../data/site-meta.json';
+import ArchiveNav from '../components/ArchiveNav.astro';
+import type { ArchiveYear } from '../utils/posts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogType?: 'website' | 'article';
+  pubDate?: Date;
+  archive?: ArchiveYear[];
+  activeSlug?: string;
+  totalCount?: number;
+}
+
+const {
+  title,
+  description = `${siteMeta.title} — ${siteMeta.author} द्वारा लिखित नेपाली कथा, लघुकथा र विचारहरूको सङ्ग्रह।`,
+  ogType = 'website',
+  pubDate,
+  archive = [],
+  activeSlug,
+  totalCount = siteMeta.totalMigratedPosts,
+} = Astro.props;
+
+const pageTitle = title ? `${title} | ${siteMeta.title}` : siteMeta.title;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImage = new URL(siteMeta.headerImage || '/images/header.jpg', Astro.site).toString();
+const currentYear = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="ne">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={siteMeta.author} />
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={siteMeta.title} />
+    <meta property="og:title" content={title || siteMeta.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content="ne_NP" />
+    {pubDate && <meta property="article:published_time" content={pubDate.toISOString()} />}
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title || siteMeta.title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <!-- Google Fonts: Mukta & Noto Serif Devanagari -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700&family=Noto+Serif+Devanagari:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Prevent theme FOUC -->
+    <script is:inline>
+      (function () {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const theme = saved || (prefersDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-nav">
+      <div class="site-nav-inner">
+        <a href="/" class="site-brand">
+          {siteMeta.headerImage && (
+            <img
+              src={siteMeta.headerImage}
+              alt={siteMeta.author}
+              class="brand-avatar"
+              width="34"
+              height="34"
+            />
+          )}
+          <span class="brand-text">{siteMeta.title}</span>
+        </a>
+
+        <div class="nav-actions">
+          {archive.length > 0 && (
+            <button
+              type="button"
+              id="open-archive-btn"
+              class="icon-btn mobile-archive-btn"
+              aria-label="Open archive menu"
+              aria-expanded="false"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="18" x2="15" y2="18" />
+              </svg>
+              <span>अभिलेख</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            id="theme-toggle"
+            class="icon-btn"
+            aria-label="Toggle light and dark reading mode"
+            title="Toggle reading mode"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" />
+              <line x1="12" y1="1" x2="12" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="23" />
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+              <line x1="1" y1="12" x2="3" y2="12" />
+              <line x1="21" y1="12" x2="23" y2="12" />
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    {archive.length > 0 && (
+      <>
+        <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+        <aside id="mobile-drawer" class="mobile-drawer" aria-label="Mobile Archive Drawer">
+          <div class="mobile-drawer-header">
+            <strong style="font-family: var(--font-serif); font-size: 1.05rem;">अभिलेख (Archive)</strong>
+            <button
+              type="button"
+              id="close-archive-btn"
+              class="icon-btn"
+              aria-label="Close archive menu"
+            >
+              ✕
+            </button>
+          </div>
+          <div class="mobile-drawer-body">
+            <ArchiveNav archive={archive} activeSlug={activeSlug} totalCount={totalCount} hideHeading={true} />
+          </div>
+        </aside>
+      </>
+    )}
+
+    <slot />
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div>
+          <strong>{siteMeta.title}</strong> · {siteMeta.author}
+        </div>
+        <div>© {currentYear} {siteMeta.author}. सर्वाधिकार सुरक्षित।</div>
+      </div>
+    </footer>
+
+    <div id="copy-toast" class="copy-toast" role="status" aria-live="polite">
+      लिङ्क कपी भयो! (Copied!)
+    </div>
+
+    <script is:inline>
+      (function () {
+        // Theme toggle
+        const toggleBtn = document.getElementById('theme-toggle');
+        function syncIcons() {
+          const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+          const sun = toggleBtn?.querySelector('.icon-sun');
+          const moon = toggleBtn?.querySelector('.icon-moon');
+          if (sun && moon) {
+            sun.style.display = isDark ? 'block' : 'none';
+            moon.style.display = isDark ? 'none' : 'block';
+          }
+        }
+        syncIcons();
+        toggleBtn?.addEventListener('click', () => {
+          const current = document.documentElement.getAttribute('data-theme');
+          const next = current === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try { localStorage.setItem('theme', next); } catch (_) {}
+          syncIcons();
+        });
+
+        // Mobile archive drawer
+        const openBtn = document.getElementById('open-archive-btn');
+        const closeBtn = document.getElementById('close-archive-btn');
+        const drawer = document.getElementById('mobile-drawer');
+        const backdrop = document.getElementById('drawer-backdrop');
+
+        function setDrawer(open) {
+          drawer?.classList.toggle('open', open);
+          backdrop?.classList.toggle('open', open);
+          openBtn?.setAttribute('aria-expanded', String(open));
+          document.body.style.overflow = open ? 'hidden' : '';
+        }
+
+        openBtn?.addEventListener('click', () => setDrawer(true));
+        closeBtn?.addEventListener('click', () => setDrawer(false));
+        backdrop?.addEventListener('click', () => setDrawer(false));
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && drawer?.classList.contains('open')) setDrawer(false);
+        });
+
+        // Copy link toast handler
+        const toast = document.getElementById('copy-toast');
+        let toastTimer = null;
+        function showToast() {
+          if (!toast) return;
+          toast.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+
+        document.addEventListener('click', async (e) => {
+          const btn = e.target.closest?.('.copy-link-btn');
+          if (!btn) return;
+          const url = btn.getAttribute('data-copy-url') || window.location.href;
+          try {
+            await navigator.clipboard.writeText(url);
+            showToast();
+          } catch (_) {
+            const input = document.createElement('input');
+            input.value = url;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+            showToast();
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,114 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArchiveNav from '../../components/ArchiveNav.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import siteMeta from '../../data/site-meta.json';
+import {
+  sortPostsNewestFirst,
+  getExcerpt,
+  getReadingTimeMinutes,
+  formatDate,
+  buildArchiveTree,
+} from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const allPosts = sortPostsNewestFirst(await getCollection('blog'));
+  return allPosts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      newerPost: index > 0 ? allPosts[index - 1] : null,
+      olderPost: index < allPosts.length - 1 ? allPosts[index + 1] : null,
+      allPosts,
+    },
+  }));
+}
+
+const { post, newerPost, olderPost, allPosts } = Astro.props;
+const { Content } = await render(post);
+const archive = buildArchiveTree(allPosts);
+
+const excerpt = post.data.description || getExcerpt(post.body, 165);
+const readMins = getReadingTimeMinutes(post.body);
+const postUrl = new URL(`/posts/${post.id}/`, Astro.site).toString();
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={excerpt}
+  ogType="article"
+  pubDate={post.data.pubDate}
+  archive={archive}
+  activeSlug={post.id}
+  totalCount={allPosts.length}
+>
+  <div class="page-shell has-sidebar">
+    <aside class="archive-sidebar-desktop" aria-label="Archive sidebar">
+      <ArchiveNav
+        archive={archive}
+        activeSlug={post.id}
+        totalCount={allPosts.length}
+      />
+    </aside>
+
+    <main id="main-content">
+      <article class="article-container">
+        <a href="/" class="back-link">← सबै रचनाहरू (All Stories)</a>
+
+        <header class="article-header">
+          <h1 class="article-title">{post.data.title}</h1>
+          <div class="article-meta">
+            <span class="article-author-chip">
+              {siteMeta.headerImage && (
+                <img
+                  src={siteMeta.headerImage}
+                  alt={siteMeta.author}
+                  width="26"
+                  height="26"
+                />
+              )}
+              <span>{siteMeta.author}</span>
+            </span>
+            <span class="meta-dot">•</span>
+            <time datetime={post.data.pubDate.toISOString()}>
+              {formatDate(post.data.pubDate)}
+            </time>
+            <span class="meta-dot">•</span>
+            <span>{readMins} मिनेट पढाइ</span>
+          </div>
+
+          <ShareButtons title={post.data.title} url={postUrl} compact={true} />
+        </header>
+
+        <div class="prose">
+          <Content />
+        </div>
+
+        <ShareButtons title={post.data.title} url={postUrl} />
+      </article>
+
+      {(newerPost || olderPost) && (
+        <nav class="post-nav" aria-label="Adjacent stories">
+          {olderPost ? (
+            <a href={`/posts/${olderPost.id}/`} class="post-nav-card">
+              <span class="post-nav-dir">← अघिल्लो रचना (Older)</span>
+              <span class="post-nav-title">{olderPost.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+
+          {newerPost ? (
+            <a href={`/posts/${newerPost.id}/`} class="post-nav-card next">
+              <span class="post-nav-dir">पछिल्लो रचना (Newer) →</span>
+              <span class="post-nav-title">{newerPost.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+        </nav>
+      )}
+    </main>
+  </div>
+</BaseLayout>

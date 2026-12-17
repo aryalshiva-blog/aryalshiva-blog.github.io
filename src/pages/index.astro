@@ -1,0 +1,260 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ArchiveNav from '../components/ArchiveNav.astro';
+import siteMeta from '../data/site-meta.json';
+import {
+  sortPostsNewestFirst,
+  getExcerpt,
+  getReadingTimeMinutes,
+  formatDate,
+  buildArchiveTree,
+} from '../utils/posts';
+
+const allPosts = sortPostsNewestFirst(await getCollection('blog'));
+const archive = buildArchiveTree(allPosts);
+const years = archive.map((y) => y.year);
+
+const subtitle =
+  siteMeta.subtitle ||
+  'नेपाली कथा, लघुकथा, निबन्ध र विचारहरूको साहित्यिक सङ्ग्रह';
+---
+
+<BaseLayout
+  description={`${siteMeta.title} — ${siteMeta.author} द्वारा लिखित ${subtitle}`}
+  archive={archive}
+  totalCount={allPosts.length}
+>
+  <section class="editorial-hero">
+    <div class="editorial-hero-inner">
+      {siteMeta.headerImage && (
+        <div class="hero-portrait-wrap">
+          <img
+            src={siteMeta.headerImage}
+            alt={`${siteMeta.author} — ${siteMeta.title}`}
+            class="hero-portrait"
+            width="124"
+            height="124"
+          />
+        </div>
+      )}
+      <div class="hero-copy">
+        <span class="hero-kicker">{siteMeta.author}</span>
+        <h1 class="hero-title">{siteMeta.title}</h1>
+        <p class="hero-subtitle">{subtitle}</p>
+        <div class="hero-meta-row">
+          <span class="hero-badge">कुल रचना: {allPosts.length}</span>
+          {years.length > 0 && (
+            <span class="hero-badge">
+              {years[years.length - 1]} – {years[0]}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="page-shell has-sidebar">
+    <aside class="archive-sidebar-desktop" aria-label="Archive sidebar">
+      <ArchiveNav archive={archive} totalCount={allPosts.length} />
+    </aside>
+
+    <main id="main-content">
+      <section class="search-section" aria-label="Search stories">
+        <div class="search-box">
+          <svg
+            class="search-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="search"
+            id="story-search-input"
+            class="search-input"
+            placeholder="शीर्षक वा शब्द खोज्नुहोस्… (Search stories)"
+            autocomplete="off"
+            aria-label="Search stories by title or text"
+          />
+          <button
+            type="button"
+            id="story-search-clear"
+            class="search-clear"
+            aria-label="Clear search"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="year-filter-pills" role="group" aria-label="Filter by year">
+          <button type="button" class="year-pill active" data-year="all">
+            सबै ({allPosts.length})
+          </button>
+          {archive.map((y) => (
+            <button type="button" class="year-pill" data-year={String(y.year)}>
+              {y.year} ({y.count})
+            </button>
+          ))}
+        </div>
+
+        <div class="search-status-row">
+          <span id="search-status-text">
+            सबै {allPosts.length} रचनाहरू देखाइएको छ
+          </span>
+        </div>
+      </section>
+
+      <section id="story-list" class="story-list" aria-live="polite">
+        {allPosts.map((post) => {
+          const excerpt = getExcerpt(post.body, 175);
+          const readMins = getReadingTimeMinutes(post.body);
+          const year = post.data.pubDate.getFullYear();
+          return (
+            <article
+              class="story-card"
+              data-id={post.id}
+              data-year={String(year)}
+              data-title={post.data.title.toLowerCase()}
+              data-excerpt={excerpt.toLowerCase()}
+            >
+              <div class="story-card-meta">
+                <time datetime={post.data.pubDate.toISOString()}>
+                  {formatDate(post.data.pubDate)}
+                </time>
+                <span class="meta-dot">•</span>
+                <span>{readMins} मिनेट पढाइ</span>
+              </div>
+              <h2 class="story-card-title">
+                <a href={`/posts/${post.id}/`}>{post.data.title}</a>
+              </h2>
+              <p class="story-card-excerpt">{excerpt}</p>
+              <div class="story-card-footer">
+                <a href={`/posts/${post.id}/`} class="read-more-link">
+                  पूरा पढ्नुहोस् →
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </section>
+
+      <div id="search-empty" class="empty-state" style="display: none;">
+        <p style="margin: 0 0 0.5rem; font-weight: 600;">कुनै रचना भेटिएन (No matching stories found)</p>
+        <p style="margin: 0; font-size: 0.92rem;">अर्को शब्द वा वर्ष छानेर प्रयास गर्नुहोस्।</p>
+      </div>
+    </main>
+  </div>
+
+  <script is:inline>
+    (function () {
+      const input = document.getElementById('story-search-input');
+      const clearBtn = document.getElementById('story-search-clear');
+      const statusText = document.getElementById('search-status-text');
+      const emptyBox = document.getElementById('search-empty');
+      const cards = Array.from(document.querySelectorAll('#story-list .story-card'));
+      const yearPills = Array.from(document.querySelectorAll('.year-pill'));
+      const totalCount = cards.length;
+
+      let activeYear = 'all';
+      let fullBodyMap = null;
+      let indexPromise = null;
+
+      function ensureSearchIndex() {
+        if (fullBodyMap) return Promise.resolve(fullBodyMap);
+        if (!indexPromise) {
+          indexPromise = fetch('/search-index.json')
+            .then((r) => (r.ok ? r.json() : []))
+            .then((items) => {
+              fullBodyMap = new Map();
+              for (const item of items) {
+                fullBodyMap.set(item.id, `${item.title.toLowerCase()} ${item.body}`);
+              }
+              return fullBodyMap;
+            })
+            .catch(() => {
+              fullBodyMap = new Map();
+              return fullBodyMap;
+            });
+        }
+        return indexPromise;
+      }
+
+      function applyFilter() {
+        const rawQuery = (input?.value || '').trim();
+        const query = rawQuery.toLowerCase();
+        const terms = query ? query.split(/\s+/).filter(Boolean) : [];
+
+        clearBtn?.classList.toggle('visible', rawQuery.length > 0);
+
+        let visibleCount = 0;
+        for (const card of cards) {
+          const cardYear = card.getAttribute('data-year');
+          const matchesYear = activeYear === 'all' || cardYear === activeYear;
+
+          let matchesQuery = true;
+          if (terms.length > 0) {
+            const id = card.getAttribute('data-id');
+            const haystack =
+              (fullBodyMap && fullBodyMap.get(id)) ||
+              `${card.getAttribute('data-title') || ''} ${card.getAttribute('data-excerpt') || ''}`;
+            matchesQuery = terms.every((t) => haystack.includes(t));
+          }
+
+          const show = matchesYear && matchesQuery;
+          card.style.display = show ? '' : 'none';
+          if (show) visibleCount++;
+        }
+
+        if (emptyBox) {
+          emptyBox.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+
+        if (statusText) {
+          if (!rawQuery && activeYear === 'all') {
+            statusText.textContent = `सबै ${totalCount} रचनाहरू देखाइएको छ`;
+          } else if (rawQuery && activeYear !== 'all') {
+            statusText.textContent = `${activeYear} मा "${rawQuery}" का लागि ${visibleCount} रचना भेटियो`;
+          } else if (rawQuery) {
+            statusText.textContent = `"${rawQuery}" का लागि ${visibleCount} रचना भेटियो`;
+          } else {
+            statusText.textContent = `${activeYear} का ${visibleCount} रचनाहरू देखाइएको छ`;
+          }
+        }
+      }
+
+      input?.addEventListener('focus', () => {
+        ensureSearchIndex();
+      });
+
+      input?.addEventListener('input', () => {
+        applyFilter();
+        if (!fullBodyMap && input.value.trim().length > 0) {
+          ensureSearchIndex().then(applyFilter);
+        }
+      });
+
+      clearBtn?.addEventListener('click', () => {
+        if (input) {
+          input.value = '';
+          input.focus();
+        }
+        applyFilter();
+      });
+
+      yearPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeYear = pill.getAttribute('data-year') || 'all';
+          yearPills.forEach((p) => p.classList.toggle('active', p === pill));
+          applyFilter();
+        });
+      });
+    })();
+  </script>
+</BaseLayout>
