@@ -170,9 +170,27 @@ async function main() {
       if (firstLine && firstLine.length <= 120) {
         title = firstLine.replace(/\s*#+\s*$/, '').trim();
         const restOfFirstBlock = blocks[0].split('\n').slice(1).join('\n').trim();
-        const remainingBlocks = restOfFirstBlock
+        let remainingBlocks = restOfFirstBlock
           ? [restOfFirstBlock, ...blocks.slice(1)]
           : blocks.slice(1);
+
+        // Merge split part-number continuations like "मन-२" or "- २" into the title
+        if (remainingBlocks.length > 0) {
+          const nextLine = remainingBlocks[0].split('\n')[0].trim();
+          const isPartContinuation =
+            nextLine.length > 0 &&
+            nextLine.length <= 20 &&
+            !nextLine.startsWith('(') &&
+            /^(?:-\s*[०-९0-9]+|.+-\s*[०-९0-9]+)$/.test(nextLine);
+          if (isPartContinuation) {
+            title = `${title} ${nextLine}`.replace(/\s+/g, ' ').trim();
+            const restOfNext = remainingBlocks[0].split('\n').slice(1).join('\n').trim();
+            remainingBlocks = restOfNext
+              ? [restOfNext, ...remainingBlocks.slice(1)]
+              : remainingBlocks.slice(1);
+          }
+        }
+
         body = remainingBlocks.join('\n\n').trim();
       }
     }
