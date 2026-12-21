@@ -9,6 +9,8 @@ import {
   getReadingTimeMinutes,
   formatDate,
   buildArchiveTree,
+  toNepaliDigits,
+  splitTitleGenre,
 } from '../utils/posts';
 
 const allPosts = sortPostsNewestFirst(await getCollection('blog'));
@@ -43,10 +45,10 @@ const subtitle =
         <h1 class="hero-title">{siteMeta.title}</h1>
         <p class="hero-subtitle">{subtitle}</p>
         <div class="hero-meta-row">
-          <span class="hero-badge">कुल रचना: {allPosts.length}</span>
+          <span class="hero-badge">कुल रचना: {toNepaliDigits(allPosts.length)}</span>
           {years.length > 0 && (
             <span class="hero-badge">
-              {years[years.length - 1]} – {years[0]}
+              {toNepaliDigits(years[years.length - 1])} – {toNepaliDigits(years[0])}
             </span>
           )}
         </div>
@@ -95,18 +97,18 @@ const subtitle =
 
         <div class="year-filter-pills" role="group" aria-label="Filter by year">
           <button type="button" class="year-pill active" data-year="all">
-            सबै ({allPosts.length})
+            सबै ({toNepaliDigits(allPosts.length)})
           </button>
           {archive.map((y) => (
             <button type="button" class="year-pill" data-year={String(y.year)}>
-              {y.year} ({y.count})
+              {toNepaliDigits(y.year)} ({toNepaliDigits(y.count)})
             </button>
           ))}
         </div>
 
         <div class="search-status-row">
           <span id="search-status-text">
-            सबै {allPosts.length} रचनाहरू देखाइएको छ
+            सबै {toNepaliDigits(allPosts.length)} रचनाहरू देखाइएको छ
           </span>
         </div>
       </section>
@@ -116,6 +118,7 @@ const subtitle =
           const excerpt = getExcerpt(post.body, 175);
           const readMins = getReadingTimeMinutes(post.body);
           const year = post.data.pubDate.getFullYear();
+          const { mainTitle, genre } = splitTitleGenre(post.data.title);
           return (
             <article
               class="story-card"
@@ -129,10 +132,13 @@ const subtitle =
                   {formatDate(post.data.pubDate)}
                 </time>
                 <span class="meta-dot">•</span>
-                <span>{readMins} मिनेट पढाइ</span>
+                <span>{toNepaliDigits(readMins)} मिनेट पढाइ</span>
               </div>
               <h2 class="story-card-title">
-                <a href={`/posts/${post.id}/`}>{post.data.title}</a>
+                <a href={`/posts/${post.id}/`}>
+                  {mainTitle}
+                  {genre && <span class="title-genre">{genre}</span>}
+                </a>
               </h2>
               <p class="story-card-excerpt">{excerpt}</p>
               <div class="story-card-footer">
@@ -161,6 +167,11 @@ const subtitle =
       const cards = Array.from(document.querySelectorAll('#story-list .story-card'));
       const yearPills = Array.from(document.querySelectorAll('.year-pill'));
       const totalCount = cards.length;
+
+      const nepDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+      function toNe(v) {
+        return String(v).replace(/\d/g, (d) => nepDigits[Number(d)] ?? d);
+      }
 
       let activeYear = 'all';
       let fullBodyMap = null;
@@ -218,13 +229,13 @@ const subtitle =
 
         if (statusText) {
           if (!rawQuery && activeYear === 'all') {
-            statusText.textContent = `सबै ${totalCount} रचनाहरू देखाइएको छ`;
+            statusText.textContent = `सबै ${toNe(totalCount)} रचनाहरू देखाइएको छ`;
           } else if (rawQuery && activeYear !== 'all') {
-            statusText.textContent = `${activeYear} मा "${rawQuery}" का लागि ${visibleCount} रचना भेटियो`;
+            statusText.textContent = `${toNe(activeYear)} मा "${rawQuery}" का लागि ${toNe(visibleCount)} रचना भेटियो`;
           } else if (rawQuery) {
-            statusText.textContent = `"${rawQuery}" का लागि ${visibleCount} रचना भेटियो`;
+            statusText.textContent = `"${rawQuery}" का लागि ${toNe(visibleCount)} रचना भेटियो`;
           } else {
-            statusText.textContent = `${activeYear} का ${visibleCount} रचनाहरू देखाइएको छ`;
+            statusText.textContent = `${toNe(activeYear)} का ${toNe(visibleCount)} रचनाहरू देखाइएको छ`;
           }
         }
       }

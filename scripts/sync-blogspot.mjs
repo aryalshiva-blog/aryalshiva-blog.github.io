@@ -191,6 +191,18 @@ async function main() {
           }
         }
 
+        // Merge standalone parenthetical genre line like "(कथा)", "(नियात्रा)", "(विचार)", "(अनुभूति)"
+        if (remainingBlocks.length > 0) {
+          const genreLine = remainingBlocks[0].split('\n')[0].trim();
+          if (/^\([^()]{1,28}\)$/.test(genreLine)) {
+            title = `${title} ${genreLine}`.replace(/\s+/g, ' ').trim();
+            const restOfGenre = remainingBlocks[0].split('\n').slice(1).join('\n').trim();
+            remainingBlocks = restOfGenre
+              ? [restOfGenre, ...remainingBlocks.slice(1)]
+              : remainingBlocks.slice(1);
+          }
+        }
+
         body = remainingBlocks.join('\n\n').trim();
       }
     }

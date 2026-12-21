@@ -2,6 +2,42 @@ import type { CollectionEntry } from 'astro:content';
 
 export type BlogPost = CollectionEntry<'blog'>;
 
+const NEPALI_DIGITS = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+
+const NEPALI_MONTHS = [
+  'जनवरी',
+  'फेब्रुअरी',
+  'मार्च',
+  'अप्रिल',
+  'मे',
+  'जुन',
+  'जुलाई',
+  'अगस्ट',
+  'सेप्टेम्बर',
+  'अक्टोबर',
+  'नोभेम्बर',
+  'डिसेम्बर',
+];
+
+export function toNepaliDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (d) => NEPALI_DIGITS[Number(d)] ?? d);
+}
+
+/**
+ * Split a trailing parenthetical genre from a title so it can be rendered
+ * in smaller, refined text beside the main title (e.g. "बैँशालु मन-२ (कथा)").
+ */
+export function splitTitleGenre(title: string): {
+  mainTitle: string;
+  genre: string | null;
+} {
+  const match = title.match(/^(.*?)\s*(\([^()]{1,28}\))\s*$/);
+  if (match && match[1].trim().length > 0) {
+    return { mainTitle: match[1].trim(), genre: match[2].trim() };
+  }
+  return { mainTitle: title, genre: null };
+}
+
 export function sortPostsNewestFirst(posts: BlogPost[]): BlogPost[] {
   return [...posts].sort(
     (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
@@ -11,7 +47,8 @@ export function sortPostsNewestFirst(posts: BlogPost[]): BlogPost[] {
 export function stripMarkdown(text: string): string {
   return (text || '')
     .replace(/^---[\s\S]*?---/, '')
-    .replace(/[#*_`~>\[\]()]/g, ' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[#*_`~>]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -21,7 +58,10 @@ export function getExcerpt(body: string | undefined, maxLength = 175): string {
   if (clean.length <= maxLength) return clean;
   const sliced = clean.slice(0, maxLength);
   const lastSpace = sliced.lastIndexOf(' ');
-  return (lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced).trim() + '…';
+  return (
+    (lastSpace > maxLength * 0.6 ? sliced.slice(0, lastSpace) : sliced).trim() +
+    '…'
+  );
 }
 
 export function getReadingTimeMinutes(body: string | undefined): number {
@@ -32,17 +72,14 @@ export function getReadingTimeMinutes(body: string | undefined): number {
 }
 
 export function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(date);
+  const day = toNepaliDigits(date.getDate());
+  const month = NEPALI_MONTHS[date.getMonth()] || '';
+  const year = toNepaliDigits(date.getFullYear());
+  return `${day} ${month} ${year}`;
 }
 
 export function formatMonthName(monthIndex: number): string {
-  return new Intl.DateTimeFormat('en-US', { month: 'long' }).format(
-    new Date(2020, monthIndex, 1)
-  );
+  return NEPALI_MONTHS[monthIndex] || '';
 }
 
 export interface ArchiveMonth {
@@ -86,10 +123,7 @@ export function buildArchiveTree(posts: BlogPost[]): ArchiveYear[] {
           posts: mPosts.map((p) => ({
             id: p.id,
             title: p.data.title,
-            dateShort: new Intl.DateTimeFormat('en-US', {
-              month: 'short',
-              day: 'numeric',
-            }).format(p.data.pubDate),
+            dateShort: `${toNepaliDigits(p.data.pubDate.getDate())} ${NEPALI_MONTHS[p.data.pubDate.getMonth()] || ''}`,
           })),
         }));
 

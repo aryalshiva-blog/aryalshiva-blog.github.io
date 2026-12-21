@@ -1,5 +1,5 @@
 ---
-import type { ArchiveYear } from '../utils/posts';
+import { toNepaliDigits, type ArchiveYear } from '../utils/posts';
 
 interface Props {
   archive: ArchiveYear[];
@@ -26,7 +26,7 @@ if (activeSlug) {
   {!hideHeading && (
     <h2 class="archive-heading">
       <span>अभिलेख (Archive)</span>
-      <span class="archive-count-pill">{totalCount}</span>
+      <span class="archive-count-pill">{toNepaliDigits(totalCount)}</span>
     </h2>
   )}
 
@@ -49,9 +49,9 @@ if (activeSlug) {
           >
             <polyline points="9 18 15 12 9 6" />
           </svg>
-          <span>{yearGroup.year}</span>
+          <span>{toNepaliDigits(yearGroup.year)}</span>
         </span>
-        <span class="archive-count-pill">{yearGroup.count}</span>
+        <span class="archive-count-pill">{toNepaliDigits(yearGroup.count)}</span>
       </summary>
 
       <div class="archive-months">
