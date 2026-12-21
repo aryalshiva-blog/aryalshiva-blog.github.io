@@ -673,6 +673,15 @@ img {
   color: var(--accent);
 }
 
+.title-genre {
+  font-family: var(--font-sans);
+  font-size: 0.68em;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-left: 0.35em;
+  white-space: nowrap;
+}
+
 .story-card-excerpt {
   margin: 0.55rem 0 0;
   color: var(--text-secondary);

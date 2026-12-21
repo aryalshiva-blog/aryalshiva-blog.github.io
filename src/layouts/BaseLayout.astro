@@ -2,7 +2,7 @@
 import '../styles/global.css';
 import siteMeta from '../data/site-meta.json';
 import ArchiveNav from '../components/ArchiveNav.astro';
-import type { ArchiveYear } from '../utils/posts';
+import { toNepaliDigits, type ArchiveYear } from '../utils/posts';
 
 interface Props {
   title?: string;
@@ -172,7 +172,7 @@ const currentYear = new Date().getFullYear();
         <div>
           <strong>{siteMeta.title}</strong> · {siteMeta.author}
         </div>
-        <div>© {currentYear} {siteMeta.author}. सर्वाधिकार सुरक्षित।</div>
+        <div>© {toNepaliDigits(currentYear)} {siteMeta.author}. सर्वाधिकार सुरक्षित।</div>
       </div>
     </footer>
 

@@ -10,6 +10,8 @@ import {
   getReadingTimeMinutes,
   formatDate,
   buildArchiveTree,
+  toNepaliDigits,
+  splitTitleGenre,
 } from '../../utils/posts';
 
 export async function getStaticPaths() {
@@ -32,6 +34,7 @@ const archive = buildArchiveTree(allPosts);
 const excerpt = post.data.description || getExcerpt(post.body, 165);
 const readMins = getReadingTimeMinutes(post.body);
 const postUrl = new URL(`/posts/${post.id}/`, Astro.site).toString();
+const { mainTitle, genre } = splitTitleGenre(post.data.title);
 ---
 
 <BaseLayout
@@ -57,7 +60,10 @@ const postUrl = new URL(`/posts/${post.id}/`, Astro.site).toString();
         <a href="/" class="back-link">← सबै रचनाहरू (All Stories)</a>
 
         <header class="article-header">
-          <h1 class="article-title">{post.data.title}</h1>
+          <h1 class="article-title">
+            {mainTitle}
+            {genre && <span class="title-genre">{genre}</span>}
+          </h1>
           <div class="article-meta">
             <span class="article-author-chip">
               {siteMeta.headerImage && (
@@ -75,7 +81,7 @@ const postUrl = new URL(`/posts/${post.id}/`, Astro.site).toString();
               {formatDate(post.data.pubDate)}
             </time>
             <span class="meta-dot">•</span>
-            <span>{readMins} मिनेट पढाइ</span>
+            <span>{toNepaliDigits(readMins)} मिनेट पढाइ</span>
           </div>
 
           <ShareButtons title={post.data.title} url={postUrl} compact={true} />
